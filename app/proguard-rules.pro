@@ -1,0 +1,3 @@
+-keep class app.hertzdeck.xposed.** { *; }
+-keep class app.hertzdeck.core.PrivilegedService { *; }
+-dontwarn de.robv.android.xposed.**

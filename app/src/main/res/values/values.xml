@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">HertzDeck</string>
+    <string name="accessibility_description">Detects the open app, touches, scrolling and typing so that HertzDeck can adjust the refresh rate and run its screen-off and battery features. It does not store or send any screen content.</string>
+    <color name="icon_background">#14171A</color>
+    <string-array name="xposed_scope"><item>android</item></string-array>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>
