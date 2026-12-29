@@ -64,7 +64,8 @@ fun RatesScreen(back: () -> Unit, go: (Screen) -> Unit) = Page(Screen.RATES.titl
     }
     Group("Other limits") {
         ChoiceRow("While typing", listOf(0 to "No limit") + hz(rates), Prefs.typingCap) { Prefs.typingCap = it; Engine.refresh() }
-        SwitchRow("Lowest rate when the screen is off", Prefs.lowerWhenOff, "Also applies to Always On Display.") { Prefs.lowerWhenOff = it; Engine.refresh() }
+        SwitchRow("Lowest rate when the screen is off", Prefs.lowerWhenOff,
+            "Also applies to Always On Display." + (Device.hiddenLowRate?.let { " This device goes down to $it Hz." } ?: "")) { Prefs.lowerWhenOff = it; Engine.refresh() }
         SwitchRow("Skip High when switching", Prefs.preventHigh, "Hides Constant high from the home screen and the quick settings tile.") { Prefs.preventHigh = it }
         LinkRow(Screen.APPS.title) { go(Screen.APPS) }
     }

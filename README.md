@@ -8,10 +8,13 @@ artwork or text, and is not affiliated with it. No accounts, licence checks, ads
 ## Install
 
 HertzDeck targets Android 5.1 (API 22) on purpose: newer targets are not allowed to write the refresh rate
-settings. Android 14 and newer therefore refuse a normal install, so use a computer:
+settings. Android 14 and newer therefore refuse a normal install, so use a computer. Download the APK from this
+repository's Releases page, then run:
 
-    adb install --bypass-low-target-sdk-block app-release.apk
+    adb install --bypass-low-target-sdk-block HertzDeck-1.0.1.apk
     adb shell pm grant app.hertzdeck android.permission.WRITE_SECURE_SETTINGS
+
+On Android 13 and older, leave out `--bypass-low-target-sdk-block`. Google Play Protect may warn about the app or block it.
 
 Then open HertzDeck > Permissions and finish the list. Use **Settings > Undo all changes** before uninstalling.
 
@@ -43,8 +46,21 @@ watches the device, and `actions/Actions.kt` is the single list behind tiles, sh
 
 ## Status
 
-Version 1.0.0. All 23 automated tests pass on simulated Android. **It has not been tested on a real phone yet.**
-The least certain parts are the charge limit, pass-through charging, the CPU limit value and the 60 Hz cap removal.
+Version 1.0.1. All 24 automated tests pass, and it was tested on one real phone: a Galaxy S20 5G (SCG01) with
+Android 13 and One UI 5.1, without root or Shizuku.
+
+- Lowest rate when the screen is off reaches 48 Hz on that phone, also on Always On Display.
+- Charge limit, heat pause and schedules were checked with simulated battery levels, not with a full charge.
+- Not tested on a phone: pass-through charging, the CPU limit, the 60 Hz cap removal, location mode, use from inside
+  Tasker, and everything that needs Shizuku or root.
+
+### Changes in 1.0.1
+
+- The screen-off rate can use a lower rate that One UI hides from apps, such as 48 Hz on the Galaxy S20.
+- Switches show their new state right after a tap.
+- The idle drop no longer bounces when the refresh rate is shown in the status bar or on the home screen.
+- Changing the resolution scales the density with it, and "Undo all changes" returns to the earlier resolution.
+- The notification while plugged in appears.
 
 ## How this was made: prompts and output
 

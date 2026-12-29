@@ -22,8 +22,8 @@ android {
         // peak_refresh_rate to Settings.System. Raising this breaks refresh rate control.
         minSdk = 22
         targetSdk = 22
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
     signingConfigs {
         if (!signingProps.isEmpty) create("release") {

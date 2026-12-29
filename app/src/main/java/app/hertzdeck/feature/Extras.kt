@@ -22,7 +22,7 @@ object Resolution {
     private fun call(name: String, vararg args: Any): Boolean = runCatching {
         val m = wm!!.javaClass.methods.first { it.name == name && it.parameterTypes.size == args.size }
         m.invoke(wm, *args)
-    }.isSuccess
+    }.onFailure { android.util.Log.w("HertzDeck", "$name refused", it.cause ?: it) }.isSuccess
 
     /** Native panel size, portrait. */
     fun native(): Pair<Int, Int> {
@@ -47,19 +47,41 @@ object Resolution {
     private fun nativeDensity(): Int? =
         runCatching { wm!!.javaClass.getMethod("getInitialDisplayDensity", Int::class.java).invoke(wm, 0) as Int }.getOrNull()?.takeIf { it > 0 }
 
-    /** Changes resolution and scales density with it, so interface elements keep their physical size. */
+    /** Our own user. The "current user" constant would need a permission that only system apps get. */
+    private val userId = android.os.Process.myUid() / 100_000
+
+    private fun density(): Int? = Sys.get(Table.SECURE, "display_density_forced")?.toIntOrNull() ?: nativeDensity()
+
+    /** Changes resolution and scales the density in use with it, so interface elements keep their physical size. */
     fun set(w: Int, h: Int): Boolean {
-        val (nw, nh) = native()
-        if (w to h == nw to nh) return reset()
-        val dpi = nativeDensity()?.let { it * w / nw }
-        val ok = call("setForcedDisplaySize", 0, w, h) || Shell.run("wm size ${w}x$h") != null
-        if (ok && dpi != null) { call("setForcedDisplayDensityForUser", 0, dpi, -2) || Shell.run("wm density $dpi") != null }
+        val (cw, ch) = current()
+        if (w to h == cw to ch) return true
+        val dpi = density()
+        if (!Prefs.state.contains(ORIGINAL)) Prefs.state.edit().putString(ORIGINAL, "$cw,$ch,${dpi ?: 0}").commit()
+        return apply(w, h, dpi?.let { Math.round(it.toFloat() * w / cw) })
+    }
+
+    private fun apply(w: Int, h: Int, dpi: Int?): Boolean {
+        val ok = if (w to h == native()) call("clearForcedDisplaySize", 0) || Shell.run("wm size reset") != null
+            else call("setForcedDisplaySize", 0, w, h) || Shell.run("wm size ${w}x$h") != null
+        if (ok && dpi != null && dpi > 0 && !call("setForcedDisplayDensityForUser", 0, dpi, userId) && Shell.run("wm density $dpi") == null)
+            android.util.Log.w("HertzDeck", "density $dpi refused")
         return ok
     }
 
+    /** Puts back the resolution and density from before the first change. True if there was nothing to undo. */
+    fun undo(): Boolean {
+        val o = Prefs.state.getString(ORIGINAL, null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: return true
+        val ok = o.size == 3 && apply(o[0], o[1], o[2])
+        if (ok) Prefs.state.edit().remove(ORIGINAL).commit()
+        return ok
+    }
+
+    private const val ORIGINAL = "resolutionBefore"
+
     fun reset(): Boolean {
         val ok = call("clearForcedDisplaySize", 0) || Shell.run("wm size reset") != null
-        call("clearForcedDisplayDensityForUser", 0, -2) || Shell.run("wm density reset") != null
+        call("clearForcedDisplayDensityForUser", 0, userId) || Shell.run("wm density reset") != null
         return ok
     }
 
@@ -123,16 +145,16 @@ object Extras {
     fun resetAll(): List<String> {
         val failed = mutableListOf<String>()
         ScreenOff.screenOn()
+        Engine.leaveHiddenLow()
         val games = Prefs.sp.all.filterKeys { it.startsWith("app_") }.filterValues { AppRule.decode(it as? String).fps > 0 }
             .keys.map { it.substringAfter('_').substringAfter('_') }.distinct()
         if (games.isNotEmpty() && games.any { !setGameFps(it, 0) }) failed += "game FPS limits"
         if (Doze.removed.isNotEmpty() && !Doze.resetWhitelist()) failed += "doze whitelist"
-        val resized = Resolution.current() != Resolution.native()
         Prefs.sp.edit().clear().commit()
         Doze.apply()
         if (Prefs.state.getBoolean("dozeConfig", false)) failed += "doze tuning"
         Battery.release()
-        if (resized && !Resolution.reset()) failed += "resolution"
+        if (!Resolution.undo()) failed += "resolution"
         failed += Sys.restoreAll().map { it.substringAfter('/') }
         syncNetSpeed()
         return failed

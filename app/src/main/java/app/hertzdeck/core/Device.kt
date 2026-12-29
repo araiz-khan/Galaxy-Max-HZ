@@ -31,6 +31,19 @@ object Device {
         return all
     }
 
+    /**
+     * A rate below everything in [rates] that the panel can run but One UI does not offer, or null.
+     * The Galaxy S20, for one, has a 48 Hz mode that is left out of the display modes that apps are shown.
+     * Samsung names it only in the rate list of its standard ("normal speed") mode.
+     */
+    val hiddenLowRate: Int? get() {
+        if (!isSamsung || panel != Panel.MAIN) return null
+        val listed = rates.minOrNull() ?: return null
+        val alternatives = if (Build.VERSION.SDK_INT < 31) emptyList() else
+            display.supportedModes.flatMap { m -> m.alternativeRefreshRates.map { Math.round(it) } }
+        return Policy.hiddenLow(listed, alternatives + Policy.parseRates(floating("SEC_FLOATING_FEATURE_LCD_CONFIG_HFR_SUPPORTED_REFRESH_RATE_NS")))
+    }
+
     fun rates(p: Panel): List<Int> =
         if (p == panel) rates else Policy.parseRates(Prefs.state.getString("rates_${p.name}", null)).ifEmpty { rates }
 

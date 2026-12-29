@@ -109,7 +109,11 @@ class HertzService : AccessibilityService() {
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         when (e.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AccessibilityEvent.TYPE_WINDOWS_CHANGED -> { readWindows(); activity() }
-            AccessibilityEvent.TYPE_VIEW_SCROLLED, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> activity()
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> activity()
+            // Our own rate read-outs, in the app and in the status bar, must not count as activity:
+            // each drop would redraw them and raise the rate again.
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ->
+                if (e.packageName?.toString() !in listOf(packageName, "com.android.systemui")) activity()
         }
     }
 

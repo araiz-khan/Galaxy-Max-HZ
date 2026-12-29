@@ -105,4 +105,11 @@ class PolicyTest {
         assertEquals("3600000", Policy.dozeConstants(60)["idle_to"])
         assertEquals("86400000", Policy.dozeConstants(0)["max_idle_to"])
     }
+
+    @Test fun hiddenLowRateIsOnlyUsedBelowTheListedOnes() {
+        assertEquals(48, Policy.hiddenLow(60, listOf(48, 60, 96)))
+        assertNull(Policy.hiddenLow(48, listOf(48, 60, 96)))
+        assertNull(Policy.hiddenLow(60, emptyList()))
+        assertEquals("Galaxy S20", 48, Policy.hiddenLow(60, Policy.parseRates("60,48")))
+    }
 }

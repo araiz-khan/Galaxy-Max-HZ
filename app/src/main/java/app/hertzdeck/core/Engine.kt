@@ -18,7 +18,8 @@ object Engine {
 
     private val power get() = App.ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
 
-    fun currentMode(): Mode? = Mode.of(Prefs.mode) ?: Mode.of(Sys.getInt(Table.SECURE, "refresh_rate_mode", -1))
+    fun currentMode(): Mode? = Mode.of(Prefs.mode) ?: Mode.of((Sys.get(Table.SECURE, MODE)
+        .let { if (it == MODE_FREE) Prefs.state.getString(LOW_SAVED, null) else it })?.toIntOrNull())
 
     fun powerState(): PowerState = when {
         power.isPowerSaveMode -> PowerState.SAVING
@@ -49,6 +50,8 @@ object Engine {
         Prefs.typingCap > 0 || Prefs.thermalGuard || Prefs.sp.all.keys.any { it.startsWith("profile_") }
 
     fun refresh(writeMode: Boolean = false) = App.io {
+        if (Prefs.master && Prefs.lowerWhenOff && !screenOn && enterHiddenLow()) return@io
+        leaveHiddenLow()
         if (!Prefs.master || !managesRates()) { releaseRates(); return@io }
         if (writeMode) writeMode()
         val t = target()
@@ -58,6 +61,30 @@ object Engine {
             val steps = listOf(PEAK to t.max, MIN to t.min)
             for ((k, v) in if (t.min > oldMax) steps else steps.reversed()) Sys.put(Table.SYSTEM, k, "$v.0")
         }
+    }
+
+    /**
+     * Runs the screen-off display at a rate that One UI hides. In its own modes One UI insists on at least
+     * 60 Hz and answers a lower request with the highest rate, so the mode is parked on a value without that rule.
+     */
+    private fun enterHiddenLow(): Boolean {
+        val hz = Device.hiddenLowRate ?: return false
+        val now = Sys.get(Table.SECURE, MODE) ?: return false
+        // Saved before the write, so that a crash or reboot with the screen off can still be undone.
+        if (now != MODE_FREE) Prefs.state.edit().putString(LOW_SAVED, now).commit()
+        if (!Sys.put(Table.SECURE, MODE, MODE_FREE, remember = false)) return false
+        Sys.put(Table.SYSTEM, MIN, "$hz.0")
+        Sys.put(Table.SYSTEM, PEAK, "$hz.0")
+        return true
+    }
+
+    /**
+     * Puts the mode back after [enterHiddenLow]. The saved value is kept, because One UI can bring the parked
+     * mode back by itself when power saving ends; the next refresh then corrects it.
+     */
+    fun leaveHiddenLow() {
+        val old = Prefs.state.getString(LOW_SAVED, null) ?: return
+        if (Sys.get(Table.SECURE, MODE) == MODE_FREE) Sys.put(Table.SECURE, MODE, old, remember = false)
     }
 
     private fun writeMode() {
@@ -100,6 +127,9 @@ object Engine {
         fun off() { Sys.restore(Table.GLOBAL, KEY) }
     }
 
+    private const val MODE = "refresh_rate_mode"
+    private const val MODE_FREE = "3"
+    private const val LOW_SAVED = "modeBeforeLow"
     const val PEAK = "peak_refresh_rate"
     const val MIN = "min_refresh_rate"
     const val BYPASS_KEY = "hertzdeck_bypass_psm_cap"

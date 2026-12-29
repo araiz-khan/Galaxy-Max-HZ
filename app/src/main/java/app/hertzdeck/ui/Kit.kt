@@ -21,8 +21,11 @@ import androidx.compose.ui.unit.dp
 import app.hertzdeck.core.Prefs
 import kotlin.math.roundToInt
 
-/** Bumped on every settings change; reading it makes a composable follow [Prefs]. */
-val LocalPrefsTick = compositionLocalOf { 0 }
+/**
+ * Bumped on every settings change, so that the screens follow [Prefs]. It has to be a static local: that redraws
+ * everything below it, while a dynamic one skips rows whose lambda read a setting that Compose cannot see.
+ */
+val LocalPrefsTick = staticCompositionLocalOf { 0 }
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {

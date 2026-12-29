@@ -58,6 +58,9 @@ object Policy {
         return supported.filter { it <= hz }.maxOrNull() ?: supported.min()
     }
 
+    /** The lowest of [alternatives] when it is below [listed], the lowest rate the system admits to. */
+    fun hiddenLow(listed: Int, alternatives: List<Int>): Int? = alternatives.filter { it in 1 until listed }.minOrNull()
+
     /** The rates to apply, or null when the system's own Standard mode should be left alone. */
     fun rates(i: RateInput): RateTarget? {
         if (i.supported.isEmpty()) return null

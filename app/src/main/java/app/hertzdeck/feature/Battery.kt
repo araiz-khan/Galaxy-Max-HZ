@@ -79,7 +79,7 @@ object Battery {
         val open = PendingIntent.getActivity(App.ctx, 0, Intent(App.ctx, MainActivity::class.java).putExtra("screen", "BATTERY"),
             PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         nm.notify(NOTIFICATION, builder(App.CH_BATTERY).setSmallIcon(R.drawable.ic_battery).setContentTitle(status())
-            .setContentText("${Engine.batteryLevel}% · %.1f °C · limit ${c.max}%%".format(temperature)).setContentIntent(open)
+            .setContentText("%d%% · %.1f °C · limit %d%%".format(Engine.batteryLevel, temperature, c.max)).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true).build())
     }
 
