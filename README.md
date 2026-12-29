@@ -37,8 +37,8 @@ Then open HertzDeck > Permissions and finish the list. Use **Settings > Undo all
 
     ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 
-Needs JDK 17 or newer and Android SDK 35. The release build is signed with your debug key; replace it before
-distributing. `core/Policy.kt` holds the decision rules, `core/Engine.kt` applies them, `service/HertzService.kt`
+Needs JDK 17 or newer and Android SDK 35. Release builds are signed with the key in a private
+`../HertzDeck-signing` folder (or `$HERTZDECK_SIGNING`), and with your debug key if that is missing. `core/Policy.kt` holds the decision rules, `core/Engine.kt` applies them, `service/HertzService.kt`
 watches the device, and `actions/Actions.kt` is the single list behind tiles, shortcuts and Tasker.
 
 ## Status

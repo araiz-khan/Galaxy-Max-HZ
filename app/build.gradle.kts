@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// The release key lives outside the repository. Without it, release builds use the local debug key.
+val signingDir = file(System.getenv("HERTZDECK_SIGNING") ?: "$rootDir/../HertzDeck-signing")
+val signingProps = Properties().apply {
+    signingDir.resolve("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -17,11 +25,19 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+    signingConfigs {
+        if (!signingProps.isEmpty) create("release") {
+            storeFile = signingDir.resolve(signingProps.getProperty("storeFile"))
+            storePassword = signingProps.getProperty("storePassword")
+            keyAlias = signingProps.getProperty("keyAlias")
+            keyPassword = signingProps.getProperty("keyPassword")
+            enableV3Signing = true
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
-            // Signed with the local debug key so it installs directly. Use your own key to distribute it.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
